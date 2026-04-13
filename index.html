@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sairo Key System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Socket.io -->
+    <script src="/socket.io/socket.io.js"></script>
+    
+    <!-- Google AdSense -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9620604283621356"
+     crossorigin="anonymous"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            background-color: #050505;
+            color: #e4e4e7;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Animated Background - Deep Blue with Orange Glows */
+        .animated-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            background: radial-gradient(circle at 50% -20%, #0a192f, #020617);
+            overflow: hidden;
+        }
+
+        .blob {
+            position: absolute;
+            filter: blur(100px);
+            opacity: 0.4;
+            animation: float 25s infinite ease-in-out alternate;
+        }
+        .blob-1 { top: -10%; left: -10%; width: 600px; height: 600px; background: #1e3a8a; animation-delay: 0s; }
+        .blob-2 { bottom: -10%; right: -10%; width: 500px; height: 500px; background: #ea580c; opacity: 0.2; animation-delay: -5s; }
+        .blob-3 { top: 40%; left: 50%; width: 400px; height: 400px; background: #0ea5e9; opacity: 0.15; animation-delay: -10s; }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(20px, 50px) scale(1.1); }
+        }
+
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        
+        /* Glass Panel - Ultra Clean */
+        .glass-panel {
+            background: rgba(10, 10, 10, 0.5);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            box-shadow: 0 0 0 1px rgba(0,0,0,0.2), 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        /* Timeline / Steps */
+        .timeline-line {
+            position: absolute;
+            left: 24px;
+            top: 30px;
+            bottom: 30px;
+            width: 2px;
+            background: rgba(255,255,255,0.05);
+            z-index: 0;
+        }
+
+        .step-card {
+            transition: all 0.3s ease;
+            background: transparent;
+            border: 1px solid transparent;
+            z-index: 1;
+            position: relative;
+        }
+        
+        .step-card.active {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+        }
+
+        .btn-primary {
+            background: #fff; /* Fallback */
+            background: linear-gradient(90deg, #f97316 0%, #ea580c 100%);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 20px rgba(249, 115, 22, 0.2);
+            color: #fff;
+            font-weight: 700;
+        }
+        
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 0 30px rgba(249, 115, 22, 0.4);
+            filter: brightness(1.1);
+        }
+
+        .btn-primary:disabled {
+            background: #27272a;
+            color: #52525b;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* Smooth Animations */
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-enter { animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        
+        .pulse-ring {
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+            animation: pulse-green 2s infinite;
+        }
+        
+        @keyframes pulse-green {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        .selection\:bg-orange-500\/30 ::selection {
+            background-color: rgba(249, 115, 22, 0.3);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #52525b; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center relative p-4 selection:bg-orange-500/30">
+
+    <div class="animated-bg">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <div id="root" class="w-full max-w-5xl z-10"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+        
+        // --- COMPONENTS ---
+
+        const Icon = ({ name, size, className }) => {
+            const iconMap = {
+                'key': 'fa-key',
+                'history': 'fa-clock-rotate-left',
+                'shield': 'fa-shield-halved',
+                'check-circle-2': 'fa-circle-check',
+                'alert-triangle': 'fa-triangle-exclamation',
+                'copy': 'fa-copy',
+                'external-link': 'fa-arrow-up-right-from-square',
+                'message-square': 'fa-message',
+                'send': 'fa-paper-plane',
+                'image': 'fa-image',
+                'x': 'fa-xmark',
+                'user': 'fa-user',
+                'clock': 'fa-clock',
+                'chevron-right': 'fa-chevron-right',
+                'help-circle': 'fa-circle-question',
+                'info': 'fa-circle-info',
+                'loader-2': 'fa-spinner',
+                'shield-alert': 'fa-shield-halved',
+                'check': 'fa-check',
+                'lock': 'fa-lock',
+                'arrow-right': 'fa-arrow-right',
+                'link-2-off': 'fa-link-slash'
+            };
+            const isSpinning = name === 'loader-2' || name === 'refresh-cw';
+            return <i className={`fa-solid ${iconMap[name] || 'fa-question'} ${isSpinning ? 'fa-spin' : ''} ${className}`} style={size ? { fontSize: size } : {}}></i>;
+        };
+
+        const Toast = ({ message, type = 'success' }) => (
+            <div className={`fixed top-8 left-1/2 -translate-x-1/2 px-6 py-3 rounded-xl shadow-2xl flex items-center gap-3 z-50 backdrop-blur-md border animate-enter ${type === 'error' ? 'bg-red-950/90 border-red-800/50 text-red-200' : 'bg-zinc-900/90 border-zinc-700/50 text-white'}`}>
+                <Icon name={type === 'error' ? 'alert-triangle' : 'check-circle-2'} className={type === 'error' ? 'text-red-500' : 'text-emerald-500'} />
+                <span className="text-sm font-medium">{message}</span>
+            </div>
+        );
+
+        const CountdownTimer = ({ expiryDate }) => {
+            const [timeLeft, setTimeLeft] = useState("");
+            useEffect(() => {
+                if (!expiryDate) return;
+                const update = () => {
+                    const diff = new Date(expiryDate) - new Date();
+                    if (diff <= 0) { setTimeLeft("EXPIRED"); return; }
+                    const h = Math.floor(diff / (1000 * 60 * 60));
+                    const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                    const s = Math.floor((diff % (1000 * 60)) / 1000);
+                    setTimeLeft(`${h}h ${m}m ${s}s`);
+                };
+                update();
+                const i = setInterval(update, 1000);
+                return () => clearInterval(i);
+            }, [expiryDate]);
+            return <span className="font-mono text-orange-500 font-bold">{timeLeft}</span>;
+        };
+
+        const ChatWidget = ({ hwid, robloxName }) => {
+            const [isOpen, setIsOpen] = useState(false);
+            const [text, setText] = useState('');
+            const [messages, setMessages] = useState([]);
+            const [isAdminOnline, setIsAdminOnline] = useState(false);
+            const [isAdminTyping, setIsAdminTyping] = useState(false);
+            const messagesEndRef = useRef(null);
+            const socketRef = useRef(null);
+            const fileInputRef = useRef(null);
+
+            const fetchMessages = async () => {
+                if (!hwid || hwid === "...") return;
+                try {
+                    const res = await fetch(`/api/chat?hwid=${hwid}`);
+                    const data = await res.json();
+                    if(Array.isArray(data)) setMessages(data);
+                } catch(e) {}
+            };
+
+            useEffect(() => {
+                if (!hwid || hwid === "...") return;
+                
+                socketRef.current = io();
+                socketRef.current.emit('join', { hwid, robloxName });
+
+                socketRef.current.on('admin_status', ({ online }) => setIsAdminOnline(online));
+                socketRef.current.on('admin_typing', ({ isTyping }) => setIsAdminTyping(isTyping));
+                socketRef.current.on('new_message', (msg) => {
+                    setMessages(prev => [...prev, msg]);
+                });
+
+                // Initial status check
+                fetch('/api/chat/admin-status').then(r => r.json()).then(d => setIsAdminOnline(d.online));
+
+                return () => socketRef.current.disconnect();
+            }, [hwid]);
+
+            useEffect(() => {
+                if (isOpen) {
+                    fetchMessages();
+                }
+            }, [isOpen]);
+
+            useEffect(() => {
+                messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+            }, [messages, isOpen, isAdminTyping]);
+
+            const handleTyping = (e) => {
+                setText(e.target.value);
+                if (socketRef.current) {
+                    socketRef.current.emit('typing', { hwid, isTyping: e.target.value.length > 0 });
+                }
+            };
+
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+                if (!text.trim() || !hwid || hwid === "...") return;
+                try {
+                    const res = await fetch('/api/chat', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ 
+                            text, 
+                            hwid, 
+                            robloxName,
+                            type: 'text'
+                        })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        setMessages(prev => [...prev, data.message]);
+                        setText('');
+                        if (socketRef.current) socketRef.current.emit('typing', { hwid, isTyping: false });
+                    }
+                } catch (e) {}
+            };
+
+            const handleFileUpload = async (e) => {
+                const file = e.target.files[0];
+                if (!file || !hwid || hwid === "...") return;
+
+                const formData = new FormData();
+                formData.append('image', file);
+
+                try {
+                    const res = await fetch('/api/upload', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const data = await res.json();
+                    if (data.imageUrl) {
+                        const msgRes = await fetch('/api/chat', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ 
+                                hwid, 
+                                robloxName,
+                                type: 'image',
+                                imageUrl: data.imageUrl
+                            })
+                        });
+                        const msgData = await msgRes.json();
+                        if (msgData.success) {
+                            setMessages(prev => [...prev, msgData.message]);
+                        }
+                    }
+                } catch (e) {
+                    console.error("Upload failed", e);
+                }
+            };
+
+            return (
+                <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+                    {isOpen && (
+                        <div className="bg-zinc-900 border border-zinc-700 rounded-2xl shadow-2xl mb-4 w-[350px] max-w-[calc(100vw-3rem)] h-[500px] flex flex-col overflow-hidden animate-enter">
+                            <div className="flex justify-between items-center p-4 border-b border-zinc-800 bg-zinc-950/50">
+                                    <div className="flex items-center gap-3">
+                                        <div className="relative">
+                                            <div className="w-10 h-10 rounded-full bg-orange-500/10 flex items-center justify-center border border-orange-500/20">
+                                                <Icon name="user" size={20} className="text-orange-500" />
+                                            </div>
+                                            <div className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-zinc-900 ${isAdminOnline ? 'bg-emerald-500' : 'bg-zinc-600'}`}></div>
+                                        </div>
+                                        <div>
+                                            <h3 className="text-white font-bold text-sm">Admin Support</h3>
+                                            <p className="text-[10px] text-zinc-500">{isAdminOnline ? 'Online' : 'Offline'}</p>
+                                        </div>
+                                    </div>
+                                    <button onClick={() => setIsOpen(false)} className="text-zinc-500 hover:text-white transition-colors">
+                                        <Icon name="x" size={18} />
+                                    </button>
+                                </div>
+                                
+                                <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-zinc-900/50">
+                                    {messages.length === 0 ? (
+                                        <div className="text-center text-zinc-500 text-xs mt-10">
+                                            <Icon name="message-circle" size={32} className="mx-auto mb-2 opacity-20" />
+                                            Send a message to start chatting with admin.
+                                        </div>
+                                    ) : (
+                                        messages.map((msg, i) => {
+                                            const isUser = msg.sender === 'user';
+                                            return (
+                                                <div key={i} className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}>
+                                                    <div className={`max-w-[85%] p-3 rounded-2xl text-sm ${isUser ? 'bg-orange-600 text-white font-medium rounded-tr-sm' : 'bg-zinc-800 text-zinc-200 rounded-tl-sm'}`}>
+                                                        {msg.type === 'image' ? (
+                                                            <img src={msg.imageUrl} className="rounded-lg max-w-full cursor-pointer hover:opacity-90" onClick={() => window.open(msg.imageUrl)} referrerPolicy="no-referrer" />
+                                                        ) : msg.text}
+                                                    </div>
+                                                    <span className="text-[9px] text-zinc-600 mt-1">
+                                                        {new Date(msg.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                                                    </span>
+                                                </div>
+                                            );
+                                        })
+                                    )}
+                                    {isAdminTyping && (
+                                        <div className="flex items-center gap-2 text-zinc-500 text-[10px] animate-pulse">
+                                            <div className="flex gap-1">
+                                                <div className="w-1 h-1 bg-zinc-500 rounded-full"></div>
+                                                <div className="w-1 h-1 bg-zinc-500 rounded-full"></div>
+                                                <div className="w-1 h-1 bg-zinc-500 rounded-full"></div>
+                                            </div>
+                                            Admin is typing...
+                                        </div>
+                                    )}
+                                    <div ref={messagesEndRef} />
+                                </div>
+
+                                <input 
+                                    type="file" 
+                                    ref={fileInputRef} 
+                                    className="hidden" 
+                                    accept="image/*" 
+                                    onChange={handleFileUpload}
+                                />
+
+                                <form onSubmit={handleSubmit} className="p-3 border-t border-zinc-800 bg-zinc-950/50 flex gap-2">
+                                    <button 
+                                        type="button"
+                                        onClick={() => fileInputRef.current.click()}
+                                        className="p-2 rounded-xl text-zinc-500 hover:text-white transition-colors"
+                                    >
+                                        <Icon name="image" size={18} />
+                                    </button>
+                                    <input 
+                                        type="text"
+                                        value={text}
+                                        onChange={handleTyping}
+                                        placeholder="Type your message..."
+                                        className="flex-1 bg-zinc-900 text-white border border-zinc-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-orange-500"
+                                    />
+                                    <button 
+                                        type="submit"
+                                        disabled={!text.trim()}
+                                        className="bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white font-bold rounded-xl px-4 flex items-center justify-center transition-colors"
+                                    >
+                                        <Icon name="send" size={16} />
+                                    </button>
+                                </form>
+                            </div>
+                        )}
+                    <button 
+                        onClick={() => setIsOpen(!isOpen)}
+                        className="bg-gradient-to-r from-orange-500 to-orange-700 text-white rounded-full p-4 shadow-[0_0_30px_rgba(249,115,22,0.4)] flex items-center justify-center hover:scale-105 active:scale-95 transition-transform"
+                    >
+                        {isOpen ? <Icon name="x" /> : <Icon name="message-square" />}
+                    </button>
+                </div>
+            );
+        };
+
+        // --- MAIN APP ---
+
+        const App = () => {
+            const [token, setToken] = useState(null);
+            const [data, setData] = useState({ step: 0, totalSteps: 0, hasActiveKey: false, key: null, expiresAt: null, hwid: "..." });
+            const [steps, setSteps] = useState([]);
+            const [loading, setLoading] = useState(true);
+            const [claiming, setClaiming] = useState(false);
+            const [toast, setToast] = useState(null);
+            const [history, setHistory] = useState([]);
+            const [showHowTo, setShowHowTo] = useState(false);
+            const [blockTimeLeft, setBlockTimeLeft] = useState(0);
+
+            useEffect(() => {
+                try {
+                    const saved = JSON.parse(localStorage.getItem('sairo_history') || '[]');
+                    setHistory(saved);
+                } catch(e) {}
+
+                fetch('/api/public-steps').then(r => r.json()).then(setSteps);
+
+                const pathParts = window.location.pathname.split('/');
+                const urlToken = pathParts[pathParts.length - 1];
+                
+                if (urlToken && urlToken !== 'keysystem' && urlToken !== '') {
+                    setToken(urlToken);
+                    localStorage.setItem('sairo_current_token', urlToken);
+                    pollStatus(urlToken);
+                } else {
+                    const savedToken = localStorage.getItem('sairo_current_token');
+                    if (savedToken) {
+                        setToken(savedToken);
+                        pollStatus(savedToken);
+                    } else {
+                        setLoading(false);
+                    }
+                }
+            }, []);
+
+            const showToast = (msg, type = 'success') => {
+                setToast({ msg, type });
+                setTimeout(() => setToast(null), 3000);
+            };
+
+            const pollStatus = async (t) => {
+                try {
+                    const res = await fetch(`/api/status?token=${t}`);
+                    const json = await res.json();
+                    
+                    if (json.error) {
+                        if (json.error === 'Invalid Session') {
+                            localStorage.removeItem('sairo_current_token');
+                            setToken(null);
+                        }
+                    } else {
+                        setData(json);
+                        if (json.key) addToHistory(json.key);
+                        
+                        if (json.blockedUntil) {
+                            const blockEnd = new Date(json.blockedUntil).getTime();
+                            const now = Date.now();
+                            if (blockEnd > now) {
+                                setBlockTimeLeft(Math.ceil((blockEnd - now) / 1000));
+                            } else {
+                                setBlockTimeLeft(0);
+                            }
+                        } else {
+                            setBlockTimeLeft(0);
+                        }
+                    }
+                } catch(e) { console.error(e); }
+                finally { setLoading(false); }
+            };
+
+            useEffect(() => {
+                let interval;
+                if (token) {
+                    interval = setInterval(() => pollStatus(token), 3000);
+                }
+                return () => clearInterval(interval);
+            }, [token]);
+
+            // Timer for block countdown
+            useEffect(() => {
+                if (blockTimeLeft > 0) {
+                    const timer = setInterval(() => {
+                        setBlockTimeLeft(prev => {
+                            if (prev <= 1) {
+                                clearInterval(timer);
+                                return 0;
+                            }
+                            return prev - 1;
+                        });
+                    }, 1000);
+                    return () => clearInterval(timer);
+                }
+            }, [blockTimeLeft]);
+
+            const addToHistory = (key) => {
+                setHistory(prev => {
+                    if (prev.includes(key)) return prev;
+                    const newHist = [key, ...prev].slice(0, 5);
+                    localStorage.setItem('sairo_history', JSON.stringify(newHist));
+                    return newHist;
+                });
+            };
+
+            const handleClaim = async () => {
+                setClaiming(true);
+                try {
+                    const res = await fetch(`/api/claim?token=${token}`);
+                    const json = await res.json();
+                    
+                    if (json.success) {
+                        setData(prev => ({ ...prev, hasActiveKey: true, key: json.key, expiresAt: json.expiresAt }));
+                        addToHistory(json.key);
+                        showToast("Key Generated Successfully!");
+                    } else {
+                        showToast(json.message, "error");
+                    }
+                } catch(e) { showToast("Connection Error", "error"); }
+                finally { setClaiming(false); }
+            };
+
+            if (!token && !loading) return (
+                <>
+                    <div className="glass-panel p-12 rounded-2xl text-center animate-enter max-w-md mx-auto relative overflow-hidden">
+                        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-orange-500 to-orange-700"></div>
+                        <div className="mb-6 opacity-50">
+                            <Icon name="link-2-off" size={48} className="mx-auto" />
+                        </div>
+                        <h1 className="text-xl font-bold mb-2 text-white tracking-tight">No Active Session</h1>
+                        <p className="text-zinc-500 text-sm mb-0">
+                            Please initiate the key process from the <br/> <span className="text-orange-400 font-medium">Saira Powered Roblox Script</span>.
+                        </p>
+                    </div>
+                    <ChatWidget hwid="No Session" robloxName="Unknown" />
+                </>
+            );
+
+            const isButtonDisabled = steps.length === 0 || data.step < steps.length || claiming;
+
+            return (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-enter items-start">
+                    {toast && <Toast message={toast.msg} type={toast.type} />}
+
+                    {/* LEFT SIDEBAR: INFO & HISTORY */}
+                    <div className="lg:col-span-4 space-y-6">
+                        
+                        {/* Title Card */}
+                        <div className="glass-panel p-8 rounded-2xl text-center relative overflow-hidden">
+                            <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-orange-500 to-transparent opacity-50"></div>
+                            <h1 className="text-4xl font-bold tracking-tighter text-white mb-2">SAIRO</h1>
+                            <p className="text-[10px] uppercase tracking-[0.3em] text-zinc-500 font-semibold">Saira Powered Roblox Script</p>
+                        </div>
+
+                        {/* Status Card */}
+                        <div className="glass-panel p-6 rounded-2xl">
+                             <div className="flex items-center justify-between mb-6">
+                                <span className="text-xs font-medium text-zinc-500 uppercase tracking-wider">System Status</span>
+                                <div className="flex items-center gap-2">
+                                    <span className="relative flex h-2 w-2">
+                                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                                    </span>
+                                    <span className="text-xs font-bold text-emerald-400">Operational</span>
+                                </div>
+                            </div>
+                            
+                            <div className="space-y-4">
+                                <div>
+                                    <div className="text-[10px] text-zinc-500 mb-1">Hardware ID</div>
+                                    <div className="font-mono text-xs text-zinc-300 bg-zinc-900/50 p-2 rounded border border-white/5 truncate">
+                                        {data.hwid}
+                                    </div>
+                                </div>
+                                <div>
+                                    <div className="text-[10px] text-zinc-500 mb-1">Session ID</div>
+                                    <div className="font-mono text-xs text-zinc-300 bg-zinc-900/50 p-2 rounded border border-white/5 truncate">
+                                        {token}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* History */}
+                        {history.length > 0 && (
+                            <div className="glass-panel p-6 rounded-2xl">
+                                <div className="flex items-center gap-2 mb-4">
+                                    <Icon name="history" size={14} className="text-zinc-500" />
+                                    <h2 className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Recent Keys</h2>
+                                </div>
+                                <div className="space-y-2">
+                                    {history.map((k, i) => (
+                                        <button key={i} onClick={() => {navigator.clipboard.writeText(k); showToast("Copied to clipboard");}} 
+                                             className="w-full text-left bg-zinc-900/30 p-3 rounded-lg border border-white/5 hover:border-orange-500/30 hover:bg-orange-500/5 transition-all group flex items-center justify-between">
+                                                <code className="text-[10px] font-mono text-zinc-500 group-hover:text-zinc-300 transition-colors truncate w-32">{k}</code>
+                                                <Icon name="copy" size={12} className="text-zinc-600 group-hover:text-orange-400" />
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* RIGHT: MAIN CONTENT */}
+                    <div className="lg:col-span-8">
+                        {/* Top Bar / Header */}
+                        <div className="flex justify-end mb-4">
+                            <button onClick={() => setShowHowTo(!showHowTo)} className="text-zinc-400 hover:text-white text-sm flex items-center gap-2 bg-zinc-900/50 px-4 py-2 rounded-full border border-zinc-800 transition-colors">
+                                <Icon name="help-circle" size={16} />
+                                How to Generate key ?
+                            </button>
+                        </div>
+
+                        {showHowTo && (
+                            <div className="glass-panel p-6 rounded-2xl mb-6 animate-enter border-orange-500/30 border">
+                                <h3 className="text-lg font-bold text-white mb-3 flex items-center gap-2">
+                                    <Icon name="info" className="text-orange-500" />
+                                    How to Generate Your Key
+                                </h3>
+                                <div className="space-y-4 text-sm text-zinc-300 leading-relaxed">
+                                    <p><strong className="text-white">Step 1:</strong> Click on the <span className="text-orange-400 font-medium">LootLabs Verification</span> link. Complete the standard Lootlabs process by viewing the required articles or ads until you are redirected back here.</p>
+                                    <p><strong className="text-white">Step 2:</strong> Click on the <span className="text-orange-400 font-medium">Linkvertise Verification</span> link. On the Linkvertise page, click the <strong>"Get"</strong> button. Then, choose the <strong>"Skip Ads"</strong> option at the bottom and continue through the 3 ads until you are redirected back here.</p>
+                                    <p><strong className="text-white">Step 3:</strong> Once both steps are completed, click the <span className="text-orange-400 font-medium">Generate Key</span> button below to get your Sairo key.</p>
+                                    <p><strong className="text-white">Step 4:</strong> Go back to Roblox, execute the script, paste your generated key, and verify to gain access!</p>
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="glass-panel rounded-2xl overflow-hidden min-h-[500px] flex flex-col relative">
+                            
+                            {/* Top Laser Line Progress */}
+                            <div className="h-[2px] w-full bg-zinc-800/30">
+                                <div className="h-full bg-gradient-to-r from-orange-600 via-orange-400 to-orange-500 transition-all duration-700 shadow-[0_0_15px_rgba(249,115,22,0.8)]" 
+                                     style={{width: data.hasActiveKey ? '100%' : `${(data.step / Math.max(steps.length, 1)) * 100}%`}}></div>
+                            </div>
+
+                            <div className="p-8 lg:p-12 flex-1 flex flex-col justify-center">
+                                {blockTimeLeft > 0 ? (
+                                    <div className="text-center animate-enter py-10">
+                                        <div className="inline-block relative mb-8">
+                                            <div className="absolute inset-0 bg-red-500/20 blur-xl rounded-full"></div>
+                                            <Icon name="shield-alert" size={80} className="text-red-500 relative z-10" />
+                                        </div>
+                                        
+                                        <h2 className="text-3xl font-bold text-white mb-2">Bypass Detected!</h2>
+                                        <p className="text-zinc-400 mb-6 max-w-md mx-auto">
+                                            Malicious activity or bypass attempt detected. You have been temporarily blocked from the verification process.
+                                        </p>
+                                        
+                                        <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-6 max-w-sm mx-auto">
+                                            <div className="text-sm text-red-400 uppercase tracking-widest font-bold mb-2">Time Remaining</div>
+                                            <div className="text-4xl font-mono text-white">
+                                                {Math.floor(blockTimeLeft / 60).toString().padStart(2, '0')}:{(blockTimeLeft % 60).toString().padStart(2, '0')}
+                                            </div>
+                                        </div>
+                                    </div>
+                                ) : data.hasActiveKey ? (
+                                    <div className="text-center animate-enter py-10">
+                                        <div className="inline-block relative mb-8">
+                                            <div className="absolute inset-0 bg-emerald-500/20 blur-xl rounded-full"></div>
+                                            <Icon name="check-circle-2" size={80} className="text-emerald-400 relative z-10" />
+                                        </div>
+                                        
+                                        <h2 className="text-3xl font-bold text-white mb-2">Access Granted</h2>
+                                        <p className="text-zinc-500 text-sm mb-8">Your key has been successfully generated.</p>
+                                        
+                                        <div className="bg-zinc-950/60 backdrop-blur-md border border-zinc-800 rounded-xl p-6 mb-6 group hover:border-orange-500/30 transition-all relative overflow-hidden">
+                                            <div className="absolute top-0 right-0 p-2 text-[10px] font-bold text-zinc-600 uppercase tracking-wider">
+                                                Expires: <CountdownTimer expiryDate={data.expiresAt} />
+                                            </div>
+                                            <div className="flex items-center justify-between gap-4 mt-2" onClick={() => {navigator.clipboard.writeText(data.key); showToast("Copied Key!");}}>
+                                                <code className="font-mono text-orange-400 text-xl tracking-widest cursor-text select-all">{data.key}</code>
+                                                <button className="p-2 hover:bg-white/10 rounded-lg transition-colors text-zinc-400">
+                                                    <Icon name="copy" size={20} />
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="max-w-xl mx-auto w-full">
+                                        <div className="flex items-center justify-between mb-8">
+                                            <div>
+                                                <h2 className="text-xl font-bold text-white">Verification Steps</h2>
+                                                <p className="text-xs text-zinc-500 mt-1">Complete the following tasks to generate your key.</p>
+                                            </div>
+                                            <div className="text-xs font-mono text-zinc-600">
+                                                {data.step} / {steps.length}
+                                            </div>
+                                        </div>
+
+                                        <div className="relative pl-2">
+                                            {/* Connecting Line */}
+                                            {steps.length > 0 && <div className="timeline-line"></div>}
+
+                                            {steps.length === 0 ? (
+                                                <div className="text-center text-zinc-500 py-20">
+                                                    <Icon name="loader-2" className="animate-spin mx-auto mb-4 text-orange-500" size={24} />
+                                                    <span className="text-xs uppercase tracking-widest">Loading Steps...</span>
+                                                </div>
+                                            ) : (
+                                                <div className="space-y-6">
+                                                    {steps.map((step, idx) => {
+                                                        const isCompleted = data.step > idx;
+                                                        const isCurrent = data.step === idx;
+                                                        
+                                                        return (
+                                                            <div key={idx} className={`step-card flex items-center gap-6 p-4 ${isCurrent ? 'active' : ''} ${isCompleted ? 'opacity-50' : ''}`}>
+                                                                <div className={`relative z-10 w-12 h-12 rounded-full flex items-center justify-center border-4 transition-all duration-300 ${isCompleted ? 'bg-zinc-900 border-emerald-500/50 text-emerald-500' : isCurrent ? 'bg-orange-500 border-zinc-900 text-white shadow-[0_0_15px_rgba(249,115,22,0.5)]' : 'bg-zinc-900 border-zinc-800 text-zinc-600'}`}>
+                                                                    {isCompleted ? <Icon name="check" size={18} /> : <span className="font-bold text-sm">{step.order}</span>}
+                                                                </div>
+                                                                
+                                                                <div className="flex-1">
+                                                                    <h3 className={`font-medium ${isCurrent ? 'text-white' : 'text-zinc-400'}`}>{step.label}</h3>
+                                                                    {isCurrent && !isCompleted && <p className="text-[11px] text-orange-400/80 mt-1">Pending action...</p>}
+                                                                </div>
+                                                                
+                                                                <div className="w-24 text-right">
+                                                                    {isCurrent && !isCompleted && (
+                                                                        <a href={step.url} target="_blank" className="inline-flex items-center justify-center px-4 py-2 bg-white text-black text-xs font-bold rounded-lg hover:bg-zinc-200 transition-colors">
+                                                                            OPEN <Icon name="external-link" size={12} className="ml-1" />
+                                                                        </a>
+                                                                    )}
+                                                                    {isCompleted && <span className="text-[10px] font-bold text-emerald-500 bg-emerald-500/10 px-2 py-1 rounded">DONE</span>}
+                                                                    {!isCurrent && !isCompleted && <Icon name="lock" size={14} className="text-zinc-700 ml-auto mr-2" />}
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        <div className="mt-10 pt-6 border-t border-white/5">
+                                            <button 
+                                                onClick={handleClaim}
+                                                disabled={isButtonDisabled}
+                                                className="btn-primary w-full py-4 rounded-xl font-bold tracking-widest text-sm flex items-center justify-center gap-3 text-white disabled:opacity-50"
+                                            >
+                                                {claiming ? (
+                                                    <>
+                                                        <Icon name="loader-2" className="animate-spin" /> PROCESSING...
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        GENERATE KEY <Icon name="arrow-right" size={18} />
+                                                    </>
+                                                )}
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                        
+                        <div className="text-center mt-6 flex items-center justify-center gap-4">
+                             <a href="#" className="text-zinc-600 hover:text-zinc-400 text-xs transition-colors">Terms of Service</a>
+                             <span className="text-zinc-800">•</span>
+                             <a href="#" className="text-zinc-600 hover:text-zinc-400 text-xs transition-colors">Privacy Policy</a>
+                        </div>
+                    </div>
+                    
+                    {/* Chat Widget */}
+                    <ChatWidget hwid={data.hwid} robloxName={data.robloxName || "Unknown"} />
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
